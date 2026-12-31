@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estadísticas · Control de Almacén</title>
+    <link rel="stylesheet" href="css/analitica.css">
+    <link rel="stylesheet" href="css/temas.css">
+    <link rel="icon" href="icon.svg">
+    <script src="js/tema.js"></script>
+    <script src="js/navegacion.js"></script>
+</head>
+
+<body class="page-estadisticas">
+
+    <header class="app-header">
+        <div class="header-top">
+            <h1>Panel de Estadísticas</h1>
+            <nav class="header-actions" aria-label="Navegación">
+                <a href="index.html" class="btn btn-secondary">Volver al inventario</a>
+                <a href="almacen.html" class="btn btn-secondary" data-nav-almacen>📦 Almacén</a>
+                <a href="inteligencia.html" class="btn btn-purple">IA y Auditoría</a>
+                <a href="red_neuronal.html" class="btn btn-purple">Red Neuronal</a>
+                <a href="configuracion.html" class="btn btn-secondary">⚙️ Configuración</a>
+            </nav>
+        </div>
+        <div class="toolbar">
+            <div class="toolbar-group">
+                <label for="rango">Rango:</label>
+                <select id="rango">
+                    <option value="7">Últimos 7 días</option>
+                    <option value="30" selected>Últimos 30 días</option>
+                    <option value="90">Últimos 90 días</option>
+                    <option value="mes">Este mes</option>
+                    <option value="todo">Todo el historial</option>
+                    <option value="personalizado">Personalizado</option>
+                </select>
+            </div>
+            <div class="toolbar-group" id="rangoPersonalizado" hidden>
+                <label for="desde">Desde:</label>
+                <input type="date" id="desde" class="date-input">
+                <label for="hasta">Hasta:</label>
+                <input type="date" id="hasta" class="date-input">
+                <button class="btn btn-secondary" id="btnAplicarRango" type="button">Aplicar</button>
+            </div>
+            <button class="btn btn-info" id="btnRefresh" type="button">Actualizar datos</button>
+            <button class="btn btn-success" id="btnExportCsv" type="button">Exportar CSV temporal</button>
+        </div>
+    </header>
+
+    <main class="dashboard">
+
+        <section class="panel summary-panel collapsed" id="panelResumen">
+            <div class="panel-header">
+                <h2>Resumen claro del periodo</h2>
+                <div class="panel-actions">
+                    <span id="semaforoSalud" class="status-badge ok">Salud buena</span>
+                    <div class="panel-hint" id="resumenPeriodo">—</div>
+                    <button class="btn btn-secondary btn-sm" id="btnToggleResumen" type="button" aria-expanded="false" aria-controls="resumenEstadisticas">Mostrar resumen</button>
+                </div>
+            </div>
+            <div id="resumenEstadisticas" class="summary-box" hidden>Cargando resumen...</div>
+        </section>
+
+        <section class="kpi-grid" id="kpiGrid" aria-label="Indicadores clave">
+            <div class="kpi-card kpi-inv">
+                <div class="kpi-label">Valor del Inventario</div>
+                <div class="kpi-value" id="kpiInventario">$0.00</div>
+                <div class="kpi-change neutral" id="kpiInventarioCambio">—</div>
+                <div class="kpi-sub" id="kpiInventarioSub">—</div>
+            </div>
+            <div class="kpi-card kpi-vendido">
+                <div class="kpi-label">Total Vendido (Bruto)</div>
+                <div class="kpi-value" id="kpiVendido">$0.00</div>
+                <div class="kpi-change neutral" id="kpiVendidoCambio">—</div>
+                <div class="kpi-sub" id="kpiVendidoSub">—</div>
+            </div>
+            <div class="kpi-card kpi-ganancia">
+                <div class="kpi-label">Ganancia Neta Real</div>
+                <div class="kpi-value" id="kpiGanancia">$0.00</div>
+                <div class="kpi-change neutral" id="kpiGananciaCambio">—</div>
+                <div class="kpi-sub" id="kpiGananciaSub">—</div>
+            </div>
+            <div class="kpi-card kpi-margen">
+                <div class="kpi-label">Margen de Ganancia</div>
+                <div class="kpi-value" id="kpiMargen">0.0%</div>
+                <div class="kpi-change neutral" id="kpiMargenCambio">—</div>
+                <div class="kpi-sub" id="kpiMargenSub">Ganancia neta / ventas brutas</div>
+            </div>
+            <div class="kpi-card kpi-promedio">
+                <div class="kpi-label">Promedio Diario</div>
+                <div class="kpi-value" id="kpiPromedio">$0.00</div>
+                <div class="kpi-change neutral" id="kpiPromedioCambio">—</div>
+                <div class="kpi-sub" id="kpiPromedioSub">—</div>
+            </div>
+            <div class="kpi-card kpi-unidades">
+                <div class="kpi-label">Unidades Vendidas</div>
+                <div class="kpi-value" id="kpiUnidades">0</div>
+                <div class="kpi-change neutral" id="kpiUnidadesCambio">—</div>
+                <div class="kpi-sub" id="kpiUnidadesSub">—</div>
+            </div>
+            <div class="kpi-card kpi-ticket">
+                <div class="kpi-label">Ticket Promedio por Día</div>
+                <div class="kpi-value" id="kpiTicket">$0.00</div>
+                <div class="kpi-change neutral" id="kpiTicketCambio">—</div>
+                <div class="kpi-sub" id="kpiTicketSub">Ventas / días con ventas</div>
+            </div>
+            <div class="kpi-card kpi-mermas">
+                <div class="kpi-label">Mermas (Pérdidas)</div>
+                <div class="kpi-value" id="kpiMermas">$0.00</div>
+                <div class="kpi-change neutral" id="kpiMermasCambio">—</div>
+                <div class="kpi-sub" id="kpiMermasSub">—</div>
+            </div>
+            <div class="kpi-card kpi-mermas-detalle">
+                <div class="kpi-label">Mermas en Unidades y Costo</div>
+                <div class="kpi-value" id="kpiMermasUnidades">0 u</div>
+                <div class="kpi-change neutral" id="kpiMermasCosto">Costo: $0.00</div>
+                <div class="kpi-sub" id="kpiMermasUnidadesSub">—</div>
+            </div>
+            <div class="kpi-card kpi-rotacion">
+                <div class="kpi-label">Rotación y Cobertura</div>
+                <div class="kpi-value" id="kpiRotacion">—</div>
+                <div class="kpi-change neutral" id="kpiRotacionCambio">—</div>
+                <div class="kpi-sub" id="kpiRotacionSub">—</div>
+            </div>
+        </section>
+
+        <section class="panel" id="panelTemporal">
+            <div class="panel-header">
+                <h2>Rendimiento Temporal</h2>
+                <div class="panel-actions">
+                    <select id="vistaTemporal" aria-label="Agrupar por">
+                        <option value="dia">Agrupar por Días</option>
+                        <option value="semana">Agrupar por Semanas</option>
+                        <option value="mes">Agrupar por Meses</option>
+                    </select>
+                    <select id="ordenTemporal" aria-label="Ordenar tabla temporal">
+                        <option value="fecha">Ordenar por Fecha</option>
+                        <option value="ventas">Ordenar por Ventas (Mayor a Menor)</option>
+                        <option value="ganancia">Ordenar por Ganancia (Mayor a Menor)</option>
+                        <option value="unidades">Ordenar por Unidades (Mayor a Menor)</option>
+                    </select>
+                    <select id="metricaGrafica" aria-label="Métrica del gráfico">
+                        <option value="ventas">Gráfico: Ventas</option>
+                        <option value="ganancia">Gráfico: Ganancia</option>
+                        <option value="unidades">Gráfico: Unidades</option>
+                        <option value="mermas">Gráfico: Mermas</option>
+                        <option value="margen">Gráfico: Margen %</option>
+                    </select>
+                    <select id="tipoGrafica" aria-label="Tipo de gráfico">
+                        <option value="barras">Barras</option>
+                        <option value="lineas">Líneas</option>
+                    </select>
+                    <label class="check-inline" for="compararAnterior">
+                        <input type="checkbox" id="compararAnterior">
+                        <span>Comparar periodo anterior</span>
+                    </label>
+                    <label class="check-inline" for="mostrarTendencia">
+                        <input type="checkbox" id="mostrarTendencia" checked>
+                        <span>Tendencia</span>
+                    </label>
+                    <button class="btn btn-info" id="btnExportPng" type="button">Exportar PNG</button>
+                </div>
+            </div>
+
+            <div id="leyendaTemporal" class="chart-legend" hidden></div>
+            <div class="chart-container chart-tall">
+                <canvas id="chartTemporal" tabindex="0" role="img" aria-label="Gráfico de rendimiento temporal"></canvas>
+            </div>
+            <p class="panel-note" id="notaGrafica">El color verde marca el mejor periodo y el rojo el de menor venta. Usa las flechas del teclado sobre el gráfico para recorrer los datos.</p>
+
+            <div class="table-scroll table-scroll-tall">
+                <table class="mini-table" id="tablaTemporal">
+                    <thead>
+                        <tr>
+                            <th>Periodo</th>
+                            <th>Días act.</th>
+                            <th>Unidades</th>
+                            <th>Ventas Brutas</th>
+                            <th>Costo Ventas</th>
+                            <th>Ganancia Neta</th>
+                            <th>Mermas ($)</th>
+                            <th>Margen %</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                    <tfoot id="tfootTemporal"></tfoot>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel" id="panelProductos">
+            <div class="panel-header">
+                <h2>Top Productos</h2>
+                <div class="panel-actions">
+                    <input type="search" id="buscarProducto" class="search-input" placeholder="Buscar producto..." aria-label="Buscar producto">
+                    <select id="ordenProductos" aria-label="Ordenar productos">
+                        <option value="unidades">Por Unidades Vendidas</option>
+                        <option value="ventas">Por Ventas Totales ($)</option>
+                        <option value="ganancia">Por Ganancia ($)</option>
+                        <option value="mermas">Por Mermas ($)</option>
+                        <option value="margen">Por Margen (%)</option>
+                        <option value="margenUnitario">Por Margen Unitario ($)</option>
+                        <option value="participacion">Por Participación (%)</option>
+                        <option value="stockFinal">Por Stock Final</option>
+                        <option value="nombre">Por Nombre (A-Z)</option>
+                        <option value="mermasUnidades">Por Mermas (Unidades)</option>
+                    </select>
+                    <button class="btn btn-success" id="btnExportRanking" type="button">Exportar ranking CSV</button>
+                </div>
+            </div>
+
+            <p class="panel-note" id="resumenProductos">—</p>
+            <div class="chart-container chart-horizontal">
+                <canvas id="chartTopProductos" tabindex="0" role="img" aria-label="Gráfico horizontal de productos"></canvas>
+            </div>
+
+            <div class="table-scroll">
+                <table class="mini-table tabla-amplia" id="tablaRanking">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th class="sortable" data-sort="nombre" tabindex="0" aria-sort="none">Producto</th>
+                            <th class="sortable" data-sort="unidades" tabindex="0" aria-sort="descending">Unidades</th>
+                            <th class="sortable" data-sort="ventas" tabindex="0" aria-sort="none">Ventas</th>
+                            <th class="sortable" data-sort="participacion" tabindex="0" aria-sort="none">Participación</th>
+                            <th class="sortable" data-sort="ganancia" tabindex="0" aria-sort="none">Ganancia</th>
+                            <th class="sortable" data-sort="margenUnitario" tabindex="0" aria-sort="none">Margen unit.</th>
+                            <th class="sortable" data-sort="margen" tabindex="0" aria-sort="none">Margen %</th>
+                            <th class="sortable" data-sort="mermasUnidades" tabindex="0" aria-sort="none">Mermas (u)</th>
+                            <th class="sortable" data-sort="mermas" tabindex="0" aria-sort="none">Mermas ($)</th>
+                            <th class="sortable" data-sort="stockFinal" tabindex="0" aria-sort="none">Stock final</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="panel-actions panel-footer-actions">
+                <button class="btn btn-secondary" id="btnVerTodosProductos" type="button">Ver todos los productos</button>
+                <span class="panel-hint" id="pistaProductos">Haz clic en una fila para ver la serie diaria del producto.</span>
+            </div>
+        </section>
+
+        <section class="panel" id="panelAlertas">
+            <div class="panel-header">
+                <h2>Alertas e insights automáticos</h2>
+                <span class="panel-hint" id="resumenAlertas">—</span>
+            </div>
+            <div class="alert-layout">
+                <div>
+                    <h3 class="sub-title">Alertas detectadas</h3>
+                    <ul id="listaAlertas" class="alert-list"></ul>
+                </div>
+                <div>
+                    <h3 class="sub-title">Sugerencias accionables</h3>
+                    <ul id="listaSugerencias" class="suggestion-list"></ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel" id="panelAvanzado">
+            <div class="panel-header">
+                <h2>Análisis avanzado</h2>
+                <span class="panel-hint">Pareto y ABC, estacionalidad semanal, proyecciones, anomalías y cobertura de stock</span>
+            </div>
+
+            <div class="advanced-grid">
+                <div class="subpanel">
+                    <h3 class="sub-title">Pareto y clasificación ABC</h3>
+                    <p class="panel-note" id="resumenABC">—</p>
+                    <div class="table-scroll table-scroll-medium">
+                        <table class="mini-table" id="tablaABC">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Ventas</th>
+                                    <th>% ventas</th>
+                                    <th>% acumulado</th>
+                                    <th>Clase</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="subpanel">
+                    <h3 class="sub-title">Estacionalidad por día de la semana</h3>
+                    <p class="panel-note" id="resumenSemanal">—</p>
+                    <div class="chart-container chart-horizontal">
+                        <canvas id="chartSemanal" tabindex="0" role="img" aria-label="Gráfico de ventas por día de la semana"></canvas>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="mini-table" id="tablaSemanal">
+                            <thead>
+                                <tr>
+                                    <th>Día</th>
+                                    <th>Días</th>
+                                    <th>Unidades</th>
+                                    <th>Ventas</th>
+                                    <th>Ganancia</th>
+                                    <th>Promedio diario</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="subpanel">
+                    <h3 class="sub-title">Proyección de cierre de mes</h3>
+                    <div id="proyeccionCierre" class="projection-box">—</div>
+                </div>
+
+                <div class="subpanel">
+                    <h3 class="sub-title">Duración del stock por producto</h3>
+                    <p class="panel-note" id="resumenCobertura">—</p>
+                    <div class="table-scroll table-scroll-medium">
+                        <table class="mini-table" id="tablaCobertura">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Stock final</th>
+                                    <th>Venta diaria</th>
+                                    <th>Cobertura</th>
+                                    <th>Riesgo</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="subpanel">
+                    <h3 class="sub-title">Anomalías en ventas diarias (z-score)</h3>
+                    <p class="panel-note" id="resumenAnomalias">—</p>
+                    <div class="table-scroll table-scroll-small">
+                        <table class="mini-table" id="tablaAnomalias">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Ventas</th>
+                                    <th>Promedio</th>
+                                    <th>z</th>
+                                    <th>Tipo</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="subpanel">
+                    <h3 class="sub-title">Mermas por producto</h3>
+                    <p class="panel-note" id="resumenMermasProductos">—</p>
+                    <div class="chart-container chart-horizontal">
+                        <canvas id="chartMermasProductos" tabindex="0" role="img" aria-label="Gráfico de mermas por producto"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel" id="panelComparador">
+            <div class="panel-header">
+                <h2>Comparador</h2>
+                <span class="panel-hint">Compara dos periodos agrupados o dos rangos de fechas libres</span>
+            </div>
+
+            <h3 class="sub-title">Comparar periodos agrupados</h3>
+            <div class="compare-grid">
+                <div class="compare-box">
+                    <h4>Periodo A</h4>
+                    <select id="compA" aria-label="Periodo A"></select>
+                </div>
+                <div class="compare-box">
+                    <h4>Periodo B</h4>
+                    <select id="compB" aria-label="Periodo B"></select>
+                </div>
+            </div>
+            <div id="resultadoComparacion" class="compare-result"></div>
+            <div class="compare-actions">
+                <button class="btn btn-secondary" id="btnExportComp" type="button">Exportar comparación CSV</button>
+            </div>
+
+            <hr class="separator">
+
+            <h3 class="sub-title">Comparar rangos de fechas libres</h3>
+            <div class="compare-grid">
+                <div class="compare-box">
+                    <h4>Periodo A</h4>
+                    <div class="date-range-row">
+                        <label for="compADesde">Desde</label>
+                        <input type="date" id="compADesde" class="date-input">
+                        <label for="compAHasta">Hasta</label>
+                        <input type="date" id="compAHasta" class="date-input">
+                    </div>
+                </div>
+                <div class="compare-box">
+                    <h4>Periodo B</h4>
+                    <div class="date-range-row">
+                        <label for="compBDesde">Desde</label>
+                        <input type="date" id="compBDesde" class="date-input">
+                        <label for="compBHasta">Hasta</label>
+                        <input type="date" id="compBHasta" class="date-input">
+                    </div>
+                </div>
+            </div>
+            <div class="compare-actions">
+                <button class="btn btn-primary" id="btnCompararRangos" type="button">Comparar rangos</button>
+                <button class="btn btn-secondary" id="btnExportCompRangos" type="button">Exportar CSV de rangos</button>
+            </div>
+            <div id="resultadoComparacionRangos" class="compare-result">
+                <div class="empty-row">Elige dos rangos de fechas y pulsa «Comparar rangos».</div>
+            </div>
+        </section>
+
+    </main>
+
+    <div class="modal-overlay" id="modalProducto" hidden>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+            <div class="modal-header">
+                <h2 id="modalTitulo">Detalle del producto</h2>
+                <div class="modal-actions">
+                    <a class="btn btn-purple btn-sm" href="red_neuronal.html" target="_blank" rel="noopener">Analizar en Red Neuronal</a>
+                    <button class="btn btn-secondary btn-sm" id="btnCerrarModal" type="button" aria-label="Cerrar detalle">✕</button>
+                </div>
+            </div>
+            <div id="modalResumen" class="modal-summary"></div>
+            <div class="chart-container chart-horizontal modal-chart">
+                <canvas id="chartProductoDetalle" tabindex="0" role="img" aria-label="Ventas diarias del producto"></canvas>
+            </div>
+            <div class="table-scroll table-scroll-medium">
+                <table class="mini-table tabla-amplia" id="tablaProductoDetalle">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Precio</th>
+                            <th>Costo</th>
+                            <th>Inicio</th>
+                            <th>Entradas</th>
+                            <th>Mermas</th>
+                            <th>Final</th>
+                            <th>Vendido</th>
+                            <th>Ventas</th>
+                            <th>Ganancia</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="js/core.js"></script>
+    <script src="js/estadisticas-datos.js"></script>
+    <script src="js/estadisticas-graficos.js"></script>
+    <script src="js/estadisticas-base.js"></script>
+    <script src="js/estadisticas-temporal.js"></script>
+    <script src="js/estadisticas-analisis.js"></script>
+    <script src="js/respaldos.js"></script>
+    <script src="js/estadisticas.js"></script>
+</body>
+
+</html>

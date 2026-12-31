@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis Predictivo · Almacén</title>
+    <link rel="stylesheet" href="css/analitica.css">
+    <link rel="stylesheet" href="css/temas.css">
+    <link rel="icon" href="icon.svg">
+    <script src="js/tema.js"></script>
+    <script src="js/navegacion.js"></script>
+</head>
+
+<body class="page-inteligencia">
+
+    <header class="app-header">
+        <h1>🧠 Auditoría y Predicción (IA)</h1>
+        <div class="header-actions">
+            <button class="btn btn-primary" id="btnAnalizar">🔄 Recalcular Todo</button>
+            <a href="index.html" class="btn btn-secondary">⬅️ Volver al inventario</a>
+            <a href="almacen.html" class="btn btn-secondary" data-nav-almacen>📦 Almacén</a>
+            <a href="estadisticas.html" class="btn btn-secondary">📊 Estadísticas</a>
+            <a href="red_neuronal.html" class="btn btn-purple">🧠 Red Neuronal</a>
+            <a href="configuracion.html" class="btn btn-secondary">⚙️ Configuración</a>
+        </div>
+    </header>
+
+    <main class="dashboard">
+
+        <div class="grid-2">
+
+            <section class="panel audit" aria-labelledby="auditTitle">
+                <div class="panel-header">
+                    <h2 id="auditTitle">🕵️ Auditoría de Ventas y Stock</h2>
+                    <div class="panel-tools">
+                        <select id="auditRange" aria-label="Periodo de auditoría">
+                            <option value="1">Último día</option>
+                            <option value="7" selected>Últimos 7 días</option>
+                            <option value="14">Últimos 14 días</option>
+                            <option value="30">Últimos 30 días</option>
+                        </select>
+                        <span id="auditStatus" class="status-badge ok" role="status" aria-live="polite">Analizando...</span>
+                    </div>
+                </div>
+                <div class="audit-toolbar">
+                    <input type="search" id="auditSearch" class="search-input" placeholder="Buscar producto o hallazgo..." aria-label="Buscar en la auditoría">
+                    <select id="auditFilter" aria-label="Filtrar hallazgos por severidad">
+                        <option value="todos">Todos</option>
+                        <option value="critica">Solo críticos</option>
+                        <option value="media">Solo alertas</option>
+                    </select>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnExportAudit">⬇️ Exportar CSV</button>
+                </div>
+                <p id="auditFilterInfo" class="audit-info" role="status" aria-live="polite"></p>
+                <div class="audit-list-wrap" tabindex="0" role="region" aria-label="Hallazgos de auditoría">
+                    <ul class="info-list" id="auditList"></ul>
+                </div>
+            </section>
+
+            <section class="panel predict" aria-labelledby="predictTitle">
+                <div class="panel-header">
+                    <h2 id="predictTitle">📈 Predicción de Ventas (Próximo día)</h2>
+                </div>
+                <div class="info-list">
+                    <li>
+                        <span>Promedio diario histórico:</span>
+                        <span id="predPromedio" class="text-purple">$0.00</span>
+                    </li>
+                    <li>
+                        <span>Tendencia general:</span>
+                        <span id="predTendencia">—</span>
+                    </li>
+                    <li>
+                        <span>Ventas estimadas (próximo día):</span>
+                        <span id="predTotal" class="text-green">$0.00</span>
+                    </li>
+                    <li>
+                        <span>Unidades estimadas (próximo día):</span>
+                        <span id="predUnidades" class="text-purple">—</span>
+                    </li>
+                    <li>
+                        <span>Rango estimado entre modelos:</span>
+                        <span id="predRango" class="text-purple">—</span>
+                    </li>
+                </div>
+                <p id="lastUpdate" class="update-line" aria-live="polite">Última actualización: —</p>
+                <p class="panel-note" id="predMethodNote">
+                    * La predicción para el próximo día combina red neuronal (50 %), suavizado Holt (20 %),
+                    Holt-Winters (15 %, disponible desde 14 días) y media móvil (15 %), ajustada por estacionalidad
+                    semanal. Si falta algún modelo, su peso se reparte entre los disponibles. La coincidencia mide la
+                    proximidad entre la red y Holt; no es una probabilidad.
+                </p>
+                <div id="predDesglose" aria-live="polite"></div>
+            </section>
+        </div>
+
+        <div class="grid-2">
+
+            <section class="panel invest" aria-labelledby="investTitle">
+                <div class="panel-header">
+                    <h2 id="investTitle">💡 Mejores Productos para Invertir</h2>
+                    <span id="investAlmacenHint" class="panel-hint" hidden></span>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnVerTodosInvertir" hidden>Ver todos</button>
+                </div>
+                <div class="table-wrapper">
+                    <table id="tablaInvertir" class="resp-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Producto</th>
+                                <th scope="col">Margen Unitario</th>
+                                <th scope="col">Rotación / Confianza</th>
+                                <th scope="col">Ganancia Diaria</th>
+                                <th scope="col">Compra sugerida</th>
+                                <th scope="col">Inversión sugerida</th>
+                                <th scope="col">Estrategia</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel prevent" aria-labelledby="preventTitle">
+                <div class="panel-header">
+                    <h2 id="preventTitle">⚠️ Productos de Riesgo (Evitar)</h2>
+                </div>
+                <div class="table-wrapper">
+                    <table id="tablaEvitar" class="resp-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Producto</th>
+                                <th scope="col">Motivo del Riesgo</th>
+                                <th scope="col">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <script src="js/core.js"></script>
+    <script src="js/inteligencia.js"></script>
+</body>
+
+</html>

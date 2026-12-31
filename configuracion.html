@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración · Control de Almacén</title>
+    <link rel="stylesheet" href="css/temas.css">
+    <link rel="stylesheet" href="css/analitica.css">
+    <link rel="stylesheet" href="css/configuracion.css">
+    <link rel="icon" href="icon.svg">
+    <script src="js/tema.js"></script>
+    <script src="js/navegacion.js"></script>
+</head>
+
+<body class="page-configuracion">
+
+    <header class="app-header">
+        <div class="header-top">
+            <h1>⚙️ Configuración</h1>
+            <nav class="header-actions" aria-label="Navegación">
+                <a href="index.html" class="btn btn-secondary">Volver al inventario</a>
+                <a href="almacen.html" class="btn btn-secondary" data-nav-almacen>📦 Almacén</a>
+                <a href="estadisticas.html" class="btn btn-secondary">📊 Estadísticas</a>
+                <a href="inteligencia.html" class="btn btn-purple">IA y Auditoría</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="dashboard">
+
+        <section class="panel" id="panelAlmacenConfig">
+            <div class="panel-header">
+                <h2>📦 Almacén</h2>
+                <span id="estadoAlmacen" class="status-badge warning">Desactivado</span>
+            </div>
+            <div class="config-toggle-row">
+                <div>
+                    <strong>Activar almacén</strong>
+                    <p class="config-help">
+                        Con el almacén activo, Estadísticas e Inteligencia tienen en cuenta el stock y el valor
+                        de los productos guardados en el almacén (inventario, cobertura, resumen, alertas y
+                        sugerencias de inversión). Desactivado por defecto.
+                    </p>
+                </div>
+                <label class="switch" for="chkActivarAlmacen">
+                    <input type="checkbox" id="chkActivarAlmacen">
+                    <span class="switch-track" aria-hidden="true"></span>
+                    <span id="textoEstadoAlmacen">Desactivado</span>
+                </label>
+            </div>
+            <div id="resumenAlmacen" class="config-stats" aria-live="polite"></div>
+            <p class="panel-note">
+                Con el almacén desactivado, Estadísticas e Inteligencia funcionan exactamente igual que antes.
+                Al activarlo aparecerá el acceso «📦 Almacén» en la navegación de todas las páginas.
+                <a href="almacen.html" data-nav-almacen>Ir al almacén</a>
+            </p>
+        </section>
+
+        <section class="panel" id="panelDriveConfig">
+            <div class="panel-header">
+                <h2>☁️ Google Drive</h2>
+                <span class="panel-hint" id="driveStatus">—</span>
+            </div>
+            <p class="panel-text">
+                Sincroniza los días de inventario, los productos y el almacén con tu cuenta de Google Drive
+                para usarlos en otro dispositivo.
+            </p>
+            <div class="config-actions">
+                <button class="btn btn-info" id="btnSync" type="button">☁️ Sincronizar</button>
+                <a class="btn btn-secondary" href="configurar-drive.html">📖 Guía de configuración</a>
+            </div>
+        </section>
+
+        <section class="panel" id="panelDatos">
+            <div class="panel-header">
+                <h2>🗂️ Datos</h2>
+                <span class="panel-hint">Exportar, importar y limpiar</span>
+            </div>
+            <p class="panel-text">
+                Los archivos JSON incluyen el ID único de cada producto y sirven para mover o respaldar los datos.
+                Los archivos CSV son para consulta en hojas de cálculo y no se pueden importar.
+            </p>
+            <div class="config-data-block">
+                <h3>📊 Inventario</h3>
+                <div class="config-actions">
+                    <button class="btn btn-secondary" id="btnExportInvJSON" type="button">⬇️ Exportar JSON</button>
+                    <button class="btn btn-secondary" id="btnExportInvCSV" type="button">⬇️ Exportar CSV</button>
+                    <button class="btn btn-secondary" id="btnImportInv" type="button">⬆️ Importar JSON</button>
+                    <button class="btn btn-danger" id="btnClearInv" type="button">🗑️ Limpiar BD</button>
+                    <input type="file" id="fileImportInv" accept=".json,application/json" hidden>
+                </div>
+            </div>
+            <div class="config-data-block">
+                <h3>📦 Almacén</h3>
+                <div class="config-actions">
+                    <button class="btn btn-secondary" id="btnExportAlmJSON" type="button">⬇️ Exportar JSON</button>
+                    <button class="btn btn-secondary" id="btnExportAlmCSV" type="button">⬇️ Exportar CSV</button>
+                    <button class="btn btn-secondary" id="btnImportAlm" type="button">⬆️ Importar JSON</button>
+                    <button class="btn btn-danger" id="btnClearAlm" type="button">🗑️ Limpiar almacén</button>
+                    <input type="file" id="fileImportAlm" accept=".json,application/json" hidden>
+                </div>
+            </div>
+            <p class="panel-note">
+                Importar reemplaza los datos actuales del inventario o del almacén. Limpiar elimina todos los
+                registros de ese apartado y no se puede deshacer: exporta antes un respaldo.
+            </p>
+        </section>
+
+        <section class="panel" id="panelApariencia">
+            <div class="panel-header">
+                <h2>🎨 Apariencia</h2>
+                <span class="panel-hint">Tema de la interfaz</span>
+            </div>
+            <p class="panel-text">
+                Elige el tema visual. Se guarda en este navegador y se aplica a todas las páginas.
+            </p>
+            <div class="config-toggle-row">
+                <div>
+                    <strong>Tema</strong>
+                    <p class="config-help">Cambia entre tema claro, oscuro, azul claro o violeta oscuro.</p>
+                </div>
+                <div class="tema-selector">
+                    <label for="selectorTema">Tema</label>
+                    <select id="selectorTema" aria-label="Tema de la interfaz"></select>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel" id="panelRespaldos">
+            <div class="panel-header">
+                <h2>💾 Respaldos automáticos</h2>
+                <span class="panel-hint">Se guarda 1 respaldo por día en IndexedDB</span>
+            </div>
+            <p class="panel-text">
+                El sistema crea automáticamente un respaldo de la base de datos una vez al día.
+                Se conservan los últimos 30 respaldos. Restaurar un respaldo reemplaza todos los datos actuales.
+            </p>
+            <div class="config-actions">
+                <button class="btn btn-info" id="btnBackup" type="button">Crear respaldo ahora</button>
+                <button class="btn btn-secondary" id="btnExportBackups" type="button">Exportar respaldos (JSON)</button>
+                <button class="btn btn-danger" id="btnClearBackups" type="button">Eliminar respaldos</button>
+            </div>
+            <div class="table-scroll">
+                <table class="mini-table" id="tablaBackups">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th>Días</th>
+                            <th>Productos</th>
+                            <th>Tamaño</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel" id="panelMantenimiento">
+            <div class="panel-header">
+                <h2>🛠️ Mantenimiento</h2>
+                <span class="panel-hint">Acciones que modifican el historial</span>
+            </div>
+            <p class="panel-text">
+                Archiva manualmente los productos sin stock por más de 7 días en todo el historial: pasan a
+                estado archivado y se ocultan de las hojas (siguen visibles en búsquedas). Esta acción solo
+                se aplica si la confirmas; antes de guardar los cambios se crea un respaldo manual.
+            </p>
+            <div class="config-actions">
+                <button class="btn btn-warning" id="btnRepararArchivo" type="button">Archivar productos sin stock (+7 días)</button>
+            </div>
+        </section>
+
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="js/core.js"></script>
+    <script src="js/respaldos.js"></script>
+    <script src="js/gestion-datos.js"></script>
+    <script src="js/configuracion.js"></script>
+    <script src="js/sync-drive.js"></script>
+</body>
+
+</html>

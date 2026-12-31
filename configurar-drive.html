@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurar Google Drive - Control de Almacén</title>
+    <link rel="stylesheet" href="css/temas.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg, #f5f5f5); color: var(--text, #333); padding: 30px 20px; min-height: 100vh; }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { text-align: center; margin-bottom: 10px; color: var(--text-strong, #222); }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; font-size: 16px; }
+        .step { background: white; border: 1px solid #ddd; border-radius: 10px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .step-number { display: inline-block; background: #007bff; color: white; width: 32px; height: 32px; border-radius: 50%; text-align: center; line-height: 32px; font-weight: 700; margin-right: 10px; }
+        .step h2 { display: inline; font-size: 18px; color: #333; }
+        .step p { margin-top: 12px; color: #555; line-height: 1.6; }
+        .step .link { display: inline-block; margin-top: 10px; padding: 10px 20px; background: #007bff; color: white; text-decoration: none; border-radius: 6px; font-weight: 600; }
+        .step .link:hover { background: #0056b3; }
+        .step .code { background: #f4f4f4; border: 1px solid #ddd; border-radius: 4px; padding: 8px 12px; font-family: monospace; font-size: 13px; margin-top: 8px; display: block; word-break: break-all; }
+        .step .warning { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; border-radius: 4px; margin-top: 12px; color: #856404; font-size: 14px; }
+        .step .tip { background: #d1ecf1; border-left: 4px solid #17a2b8; padding: 10px 15px; border-radius: 4px; margin-top: 12px; color: #0c5460; font-size: 14px; }
+        .finish { text-align: center; margin-top: 30px; padding: 30px; background: #d4edda; border-radius: 10px; border: 2px solid #28a745; }
+        .finish h2 { color: #155724; margin-bottom: 10px; }
+        .finish p { color: #155724; margin-bottom: 15px; }
+        .finish a { display: inline-block; padding: 12px 30px; background: #28a745; color: white; text-decoration: none; border-radius: 6px; font-weight: 700; font-size: 16px; }
+        .finish a:hover { background: #218838; }
+        .back { text-align: center; margin-top: 20px; }
+        .back a { color: #6c757d; text-decoration: none; }
+        .back a:hover { color: #495057; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>☁️ Configurar Google Drive</h1>
+        <p class="subtitle">Sincroniza tus datos entre laptop y celular</p>
+
+        <div class="step">
+            <span class="step-number">1</span>
+            <h2>Crear proyecto en Google Cloud</h2>
+            <p>Ve a Google Cloud Console y crea un proyecto nuevo (o selecciona uno existente).</p>
+            <a href="https://console.cloud.google.com/" target="_blank" class="link">🔗 Abrir Google Cloud Console</a>
+        </div>
+
+        <div class="step">
+            <span class="step-number">2</span>
+            <h2>Activar Google Drive API</h2>
+            <p>En el menú lateral, ve a <strong>APIs y servicios → Biblioteca</strong> y busca <strong>"Google Drive API"</strong>. Haz clic en <strong>Activar</strong>.</p>
+            <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" class="link">🔗 Activar Drive API directamente</a>
+        </div>
+
+        <div class="step">
+            <span class="step-number">3</span>
+            <h2>Crear credenciales OAuth</h2>
+            <p>Ve a <strong>APIs y servicios → Credenciales → Crear credenciales → ID de cliente OAuth</strong>.</p>
+            <p>Selecciona <strong>Aplicación web</strong> como tipo.</p>
+        </div>
+
+        <div class="step">
+            <span class="step-number">4</span>
+            <h2>Configurar orígenes autorizados</h2>
+            <p>En <strong>Orígenes de JavaScript autorizados</strong>, agrega la URL donde usas la app:</p>
+            <span class="code">http://localhost</span>
+            <span class="code">file://</span>
+            <div class="warning">⚠️ Si abres los archivos directamente con doble clic (file://), agrega <code>file://</code> como origen. Para mejor funcionamiento, usa un servidor local.</div>
+        </div>
+
+        <div class="step">
+            <span class="step-number">5</span>
+            <h2>Copiar el Client ID</h2>
+            <p>Una vez creado, copia el <strong>Client ID</strong> generado (termina en <code>.apps.googleusercontent.com</code>).</p>
+            <span class="code">123456789-abcdefg.apps.googleusercontent.com</span>
+            <div class="tip">💡 Guarda este Client ID en un lugar seguro. Lo necesitarás para configurar la sincronización.</div>
+        </div>
+
+        <div class="step">
+            <span class="step-number">6</span>
+            <h2>Configurar en la app</h2>
+            <p>Abre la app y haz clic en el botón <strong>☁️ Sincronizar</strong> en la barra de herramientas. Pega tu Client ID y guarda.</p>
+        </div>
+
+        <div class="finish">
+            <h2>✅ ¡Listo para sincronizar!</h2>
+            <p>Una vez configurado, verás el botón ☁️ Sincronizar en todas las páginas.</p>
+            <a href="index.html">📊 Ir al Inventario</a>
+        </div>
+
+        <div class="back">
+            <a href="configuracion.html">⚙️ Ir a Configuración</a> · <a href="index.html">← Volver al inicio</a>
+        </div>
+    </div>
+</body>
+</html>

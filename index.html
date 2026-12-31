@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Almacén</title>
+<link rel="stylesheet" href="css/almacen.css">
+<link rel="stylesheet" href="css/temas.css">
+<link rel="icon" href="icon.svg">
+<script src="js/tema.js"></script>
+<script src="js/navegacion.js"></script>
+</head>
+<body>
+    <header class="app-header">
+        <h1>📦 Control de Almacén</h1>
+        <div class="toolbar">
+            <div class="toolbar-group">
+                <label for="fecha">Fecha:</label>
+                <input type="date" id="fecha">
+            </div>
+
+            <div class="toolbar-group">
+                <label for="orden">Ordenar:</label>
+                <select id="orden">
+                    <option value="ingreso">Orden de ingreso</option>
+                    <option value="alfabetico" selected>Alfabético (A-Z)</option>
+                </select>
+            </div>
+
+            <div class="toolbar-group">
+                <input type="text" id="inputBuscar" placeholder="🔍 Buscar ..." style="padding: 6px 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 13px; width: 180px;">
+            </div>
+
+            <button class="btn-success" id="btnAddProduct">➕ Añadir</button>
+            <button class="btn-secondary" id="btnHoy">📅 Hoy</button>
+            <button class="btn-info" id="btnPrint">🖨️ Imprimir</button>
+            <button class="btn btn-warning" id="btnUndo" disabled title="Deshacer último cambio (Ctrl+Z)">↩️ Deshacer</button>
+            <button class="btn" id="btnRedo" disabled title="Rehacer el último cambio (Ctrl+Y)">Rehacer</button>
+
+            <span class="toolbar-step"></span>
+            <a href="almacen.html" class="btn btn-secondary" data-nav-almacen>📦 Almacén</a>
+            <a href="estadisticas.html" class="btn btn-secondary">📊 Estadísticas</a>
+            <a href="inteligencia.html" class="btn btn-purple">🧠 IA y Auditoría</a>
+            <a href="configuracion.html" class="btn btn-secondary">⚙️ Configuración</a>
+        </div>
+    </header>
+
+    <div class="print-header" id="printHeader"></div>
+
+    <main class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Precio ($)</th>
+                    <th>Inicio del día</th>
+                    <th>Entradas</th>
+                    <th>Mermas</th>
+                    <th>Final</th>
+                    <th>Vendido</th>
+                    <th>Subtotal ($)</th>
+                    <th class="th-acciones">
+                        <span>Acciones</span>
+                        <button type="button" id="btnMostrarTodos" aria-pressed="false" title="Mostrar todos los productos, incluidos los archivados y los del historial">👁 Mostrar todos ▾</button>
+                    </th>
+                </tr>
+            </thead>
+        <tbody id="tbody"></tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="7" style="text-align:right;">TOTAL VENDIDO:</td>
+                    <td id="totalGeneral" style="text-align:right;">$0.00</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </main>
+
+    <p class="info-text">Los datos se guardan automáticamente en IndexedDB de este navegador. Los productos nunca se eliminan ni se archivan solos: eliminar o archivar requiere tu confirmación. Los productos archivados se ocultan de la hoja; pulsa «Mostrar todos» en la columna Acciones o búscalos por nombre para verlos o reactivarlos.</p>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h2 id="modalTitle">Añadir Producto</h2>
+            <input type="hidden" id="editIndex">
+            <div class="form-group" id="grupoIdProducto" style="display:none;">
+                <label for="inputIdProducto">ID del producto (no editable)</label>
+                <input type="text" id="inputIdProducto" readonly disabled title="El ID es único, autoincremental e inmutable">
+            </div>
+            <div class="form-group">
+                <label for="inputNombre">Nombre del producto</label>
+                <input type="text" id="inputNombre" placeholder="Ej: Coca Cola 600ml">
+            </div>
+            <div class="form-group">
+                <label for="inputPrecio">Precio unitario ($)</label>
+                <input type="number" id="inputPrecio" step="0.01" min="0" placeholder="0.00">
+            </div>
+            <div class="form-group">
+                <label for="inputCosto">Costo unitario ($)</label>
+                <input type="number" id="inputCosto" step="1" min="0" placeholder="0.00">
+            </div>
+            <div class="form-group">
+                <label for="inputInicio">Stock inicio del día</label>
+                <input type="number" id="inputInicio" step="1" min="0" placeholder="0">
+            </div>
+            <div class="form-group">
+                <label for="inputEntradas">Entradas</label>
+                <input type="number" id="inputEntradas" step="1" min="0" placeholder="0">
+            </div>
+            <div class="form-group">
+                <label for="inputMermas">Mermas</label>
+                <input type="number" id="inputMermas" step="1" min="0" placeholder="0">
+            </div>
+            <div class="form-group">
+                <label for="inputFinal">Stock final (conteo físico)</label>
+                <input type="number" id="inputFinal" step="1" min="0" placeholder="0">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn-secondary" id="btnCancelModal">Cancelar</button>
+                <button class="btn-primary" id="btnSaveModal">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="confirmOverlay">
+        <div class="modal modal-confirm">
+            <h2 id="confirmTitle">Confirmar</h2>
+            <p id="confirmMessage" class="confirm-message"></p>
+            <div id="confirmExtra" class="confirm-extra"></div>
+            <div class="modal-buttons">
+                <button class="btn-secondary" id="btnConfirmCancel">Cancelar</button>
+                <button class="btn-danger" id="btnConfirmOk">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="js/core.js"></script>
+    <script src="js/almacen.js"></script>
+</body>
+</html>

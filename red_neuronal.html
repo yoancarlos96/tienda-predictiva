@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor Predictivo (RNN/LSTM 1-10-1 + líneas base)</title>
+    <link rel="icon" href="icon.svg">
+    <link rel="stylesheet" href="css/predictivo.css">
+    <link rel="stylesheet" href="css/temas.css">
+    <script src="js/tema.js"></script>
+    <script src="js/navegacion.js"></script>
+</head>
+
+<body>
+
+    <header class="header">
+        <h1>🧠 Motor Predictivo <span>RNN / LSTM + líneas base</span></h1>
+        <div class="controls">
+            <label for="mode" class="control-label">Modo de cálculo</label>
+            <select id="mode" class="mode-select">
+                <option value="rapida">Rápida</option>
+                <option value="profunda">Profunda (más cálculo)</option>
+            </select>
+            <button class="btn-secondary" id="btnInfo" type="button" aria-controls="infoPanel" aria-expanded="false">ℹ Información</button>
+            <button class="btn-secondary" id="btnSave" type="button">💾 Guardar análisis</button>
+            <button class="btn-secondary" id="btnLoad" type="button">📂 Cargar guardado</button>
+            <button class="btn-primary" id="btnTrain">⚡ Entrenar Red Neuronal</button>
+            <a href="inteligencia.html" class="btn-secondary btn-back">⬅️ Volver</a>
+            <a href="configuracion.html" class="btn-secondary btn-back">⚙️ Configuración</a>
+        </div>
+    </header>
+
+    <main class="dashboard">
+        <section class="panel" id="infoPanel" hidden>
+            <h2>Guía del panel predictivo</h2>
+            <p><strong>Ventas reales:</strong> importes calculados del inventario diario.</p>
+            <p><strong>Predicción:</strong> estimación para el siguiente registro, no una venta garantizada.</p>
+            <p><strong>Modelos:</strong> Persistencia, Media móvil 7, RNN, LSTM y GRU (con opción apilada en modo profundo).</p>
+            <p><strong>Variables de entrada:</strong> venta normalizada, día de la semana (seno/coseno) y variación respecto al día anterior.</p>
+            <p><strong>Validación walk-forward:</strong> el modelo se evalúa en varios cortes temporales expansivos; se promedia su RMSE de validación antes de elegir ganador.</p>
+            <p><strong>Test:</strong> bloque final reservado para medir error real sin elegir el modelo.</p>
+            <p><strong>RMSE:</strong> raíz del error cuadrático medio, penaliza errores grandes.</p>
+            <p><strong>MAE:</strong> error absoluto medio, en la misma unidad que la venta.</p>
+            <p><strong>MAPE:</strong> error porcentual absoluto medio sobre valores reales distintos de cero.</p>
+            <p><strong>Regularización:</strong> recorte de gradiente y dropout ligero durante entrenamiento.</p>
+            <p><strong>Modo profundo:</strong> prueba más configuraciones, más épocas y modelos más complejos; no garantiza mejores resultados.</p>
+            <p><strong>Predicción por producto:</strong> se compara media histórica vs redes neuronales; se usa la que mejor valida.</p>
+            <p><strong>Reentrenamiento:</strong> el modelo ganador se vuelve a entrenar con toda la serie antes de predecir el siguiente registro; las métricas corresponden al modelo validado.</p>
+            <p><strong>Historial:</strong> cada entrenamiento guarda configuración y error para comparar versiones.</p>
+            <p><strong>Web Worker:</strong> el cálculo corre en segundo plano para no bloquear la interfaz.</p>
+        </section>
+
+        <section class="panel" id="statusPanel">
+            <div class="panel-title">Estado del Modelo <span class="badge" id="modelStatus">Sin entrenar</span></div>
+            <div class="loader-container" id="loader">
+                <div class="spinner"></div>
+                <div class="loader-text" id="loaderText">Inicializando matrices...</div>
+            </div>
+            <div id="metricsContainer">
+                <div class="grid-2">
+                    <div>
+                        <div class="metric-row">
+                            <span class="metric-label">Predicción siguiente registro:</span>
+                            <span class="metric-value big" id="predictionValue">$0.00</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">RMSE test:</span>
+                            <span class="metric-value" id="mseValue">0.0000</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">MAE test:</span>
+                            <span class="metric-value" id="maeValue">0.0000</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">MAPE test:</span>
+                            <span class="metric-value" id="mapeValue">0.00%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Validación usada:</span>
+                            <span class="metric-value" id="valInfo">—</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="nn-visual" id="nnVisual"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-title">Resumen y sugerencias en lenguaje claro</div>
+            <div id="resumenClaro" class="summary-box">Entrena o carga un análisis para ver sugerencias claras sobre ventas, errores, anomalías y compras.</div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-title">Valores reales y predicciones</div>
+            <svg id="chart" viewBox="0 0 850 280" aria-label="Comparación de ventas"></svg>
+            <div id="legend" class="legend" aria-label="Leyenda de series"></div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-title">Proceso de entrenamiento y decisiones verificables</div>
+            <ol id="processLog" aria-live="polite"></ol>
+        </section>
+
+        <section class="panel">
+            <div class="panel-title">Predicción próxima (7 registros)</div>
+            <div class="table-scroll">
+                <table id="tablaPronostico">
+                    <thead>
+                        <tr>
+                            <th>Registro</th>
+                            <th>Venta estimada</th>
+                            <th>Tipo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="3" class="empty-cell">Esperando entrenamiento...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-title">Detección de anomalías en ventas diarias</div>
+            <div class="table-scroll">
+                <table id="tablaAnomalias">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Real</th>
+                            <th>Predicho</th>
+                            <th>Residual</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="5" class="empty-cell">Esperando entrenamiento...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-title">Historial de modelos y error medido</div>
+            <div class="table-scroll">
+                <table id="tablaHistorial">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Modo</th>
+                            <th>Ganador</th>
+                            <th>RMSE val.</th>
+                            <th>RMSE test</th>
+                            <th>MAE test</th>
+                            <th>MAPE test</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="7" class="empty-cell">Sin entrenamientos guardados.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-title">Validación y prueba cronológicas</div>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Modelo</th>
+                            <th>RMSE validación</th>
+                            <th>RMSE prueba</th>
+                            <th>MAE prueba</th>
+                            <th>MAPE prueba</th>
+                        </tr>
+                    </thead>
+                    <tbody id="evaluation"></tbody>
+                </table>
+            </div>
+            <p id="report"></p>
+        </section>
+
+        <div class="grid-2">
+
+            <section class="panel">
+                <div class="panel-title">🔥 Productos con Mayor Proyección y Margen Positivo (Top 15)</div>
+                <table id="tablaTop">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Predicción (Uds)</th>
+                            <th>Estabilidad</th>
+                            <th>Margen estimado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="4" class="empty-cell">Esperando entrenamiento...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="panel">
+                <div class="panel-title">⚠️ Alertas y productos negativos (máx. 15 recientes)</div>
+                <table id="tablaRiesgo">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Fecha</th>
+                            <th>Anomalía detectada</th>
+                            <th>Acción Sugerida</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="4" class="empty-cell">Esperando entrenamiento...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+
+        <section class="panel">
+            <div class="panel-title">📦 Recomendación de compra y riesgo de quiebre</div>
+            <div class="table-scroll">
+                <table id="tablaCompra">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Stock final (tienda + almacén)</th>
+                            <th>Predicción (uds)</th>
+                            <th>Cobertura</th>
+                            <th>Margen</th>
+                            <th>Compra sugerida</th>
+                            <th>Acción</th>
+                            <th>Motivo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="8" class="empty-cell">Esperando entrenamiento...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-title">🧪 Simulación “qué pasaría si…”</div>
+            <div class="sim-grid">
+                <label>Producto
+                    <select id="simProducto" class="sim-input"></select>
+                </label>
+                <label>Stock disponible
+                    <input id="simStock" class="sim-input" type="number" min="0" step="1" value="0">
+                </label>
+                <label>Precio
+                    <input id="simPrecio" class="sim-input" type="number" min="0" step="0.01" value="0">
+                </label>
+                <label>Costo
+                    <input id="simCosto" class="sim-input" type="number" min="0" step="0.01" value="0">
+                </label>
+                <label>Demanda prevista (uds)
+                    <input id="simDemanda" class="sim-input" type="number" min="0" step="1" value="0">
+                </label>
+                <label>Cobertura objetivo
+                    <input id="simCobertura" class="sim-input" type="number" min="0.5" step="0.1" value="1.2">
+                </label>
+            </div>
+            <div class="sim-result" id="simResultado">Entrena el modelo para cargar productos y simular escenarios.</div>
+        </section>
+
+    </main>
+
+    <script src="js/vendor/tf.min.js"></script>
+    <script src="js/core.js"></script>
+    <script src="js/predictivo.js"></script>
+</body>
+
+</html>
